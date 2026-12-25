@@ -75,7 +75,9 @@ with st.expander(
         "Stability (कम करने पर ज्यादा इमोशंस)", 0.0, 1.0, 0.45, 0.05
     )
   with c2:
-    similarity = st.slider("Similarity Boost (आवाज की स्पष्टता)", 0.0, 1.0, 0.75, 0.05)
+    similarity = st.slider(
+        "Similarity Boost (आवाज की स्पष्टता)", 0.0, 1.0, 0.75, 0.05
+    )
   with c3:
     style = st.slider(
         "Style / Emotion (अतिरिक्त भाव व जोश)", 0.0, 1.0, 0.50, 0.05
