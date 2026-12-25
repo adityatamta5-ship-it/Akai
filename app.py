@@ -6,6 +6,8 @@ st.set_page_config(
 )
 st.title("🎙️ Akai Personal 11Labs Studio (Official API)")
 
+BASE_URL = "https://api." + "elevenlabs.io/v1"
+
 with st.sidebar:
   st.header("🔑 API सेटिंग्स")
   api_key = st.text_input(
@@ -18,25 +20,30 @@ with st.sidebar:
       " होती है।"
   )
 
-@st.cache_data(ttl=300)
+
 def fetch_my_voices(key):
   headers = {"xi-api-key": key}
-  res = requests.get("https://elevenlabs.io", headers=headers)
-  if res.status_code == 200:
-    voices_data = res.json().get("voices", [])
-    return {
-        f"{v['name']} ({v.get('labels', {}).get('accent', 'AI')})": v[
-            "voice_id"
-        ]
-        for v in voices_data
-    }
-  return None
+  try:
+    res = requests.get(f"{BASE_URL}/voices", headers=headers, timeout=15)
+    if res.status_code == 200:
+      voices_data = res.json().get("voices", [])
+      return {
+          f"{v['name']} ({v.get('labels', {}).get('accent', 'AI')})": v[
+              "voice_id"
+          ]
+          for v in voices_data
+      }, None
+    else:
+      return None, f"एरर कोड {res.status_code}: {res.text}"
+  except Exception as e:
+    return None, str(e)
+
 
 voices_dict = {}
 if api_key:
-  voices_dict = fetch_my_voices(api_key.strip())
+  voices_dict, err_msg = fetch_my_voices(api_key.strip())
   if not voices_dict:
-    st.error("❌ API Key गलत है या नेटवर्क समस्या है। कृपया जांचें।")
+    st.error(f"❌ समस्या आई: {err_msg}")
 
 text = st.text_area(
     "यहाँ अपनी स्क्रिप्ट लिखें (हिंदी या इंग्लिश):",
@@ -53,7 +60,7 @@ with col1:
     )
   else:
     selected_voice_name = st.selectbox(
-        "1. आवाज चुनें (पहले बाईं तरफ `>` से API Key डालें):",
+        "1. आवाज चुनें (पहले बाईं तरफ `>>` से API Key डालें):",
         ["पहले API Key डालें..."],
     )
 
@@ -85,7 +92,7 @@ with st.expander(
 
 if st.button("🚀 आवाज जनरेट करें (Generate Voice)", type="primary"):
   if not api_key:
-    st.warning("⚠️ कृपया पहले ऊपर बाईं तरफ `>` पर टैप करके अपनी API Key डालें!")
+    st.warning("⚠️ कृपया पहले ऊपर बाईं तरफ `>>` पर टैप करके अपनी API Key डालें!")
   elif not text.strip():
     st.warning("⚠️ कृपया कुछ टेक्स्ट लिखें!")
   elif voices_dict:
@@ -97,7 +104,7 @@ if st.button("🚀 आवाज जनरेट करें (Generate Voice)", 
           else "eleven_turbo_v2_5"
       )
 
-      url = f"https://elevenlabs.io{voice_id}"
+      url = f"{BASE_URL}/text-to-speech/{voice_id}"
       headers = {
           "Accept": "audio/mpeg",
           "Content-Type": "application/json",
